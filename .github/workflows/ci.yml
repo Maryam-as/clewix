@@ -10,6 +10,9 @@ on:
       - main
       - develop
 
+env:
+  DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+
 jobs:
   validate:
     runs-on: ubuntu-latest
