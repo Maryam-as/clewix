@@ -94,11 +94,16 @@ export default function SignupFlow({ onChooseAnotherMethod }: SignupFlowProps) {
       );
 
       if (error) {
-        return { error: true };
+        return {
+          error: "We couldn't create your account. Please try again.",
+        };
       }
+
       return {};
     } catch {
-      return { error: true };
+      return {
+        error: "We couldn't create your account. Please try again.",
+      };
     }
   }
 

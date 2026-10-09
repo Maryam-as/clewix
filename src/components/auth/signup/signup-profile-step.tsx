@@ -15,7 +15,7 @@ import {
 
 export type SignupProfileData = { firstName: string; lastName: string };
 export type SignupResult = {
-  error?: boolean;
+  error?: string;
 };
 
 type SignupProfileStepProps = {
@@ -51,7 +51,7 @@ export default function SignupProfileStep({
 
       if (result.error) {
         form.setError("root", {
-          message: "We couldn't create your account. Please try again.",
+          message: result.error,
         });
       }
     } catch {
