@@ -1,5 +1,26 @@
 import * as z from "zod";
 
-export const signupEmailSchema = z.object({
+export const emailSchema = z.object({
   email: z.email("Enter a valid email address").trim().toLowerCase(),
+});
+
+export const passwordSchema = z.object({
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(128, "Password must be at most 128 characters"),
+});
+
+export const signupProfileSchema = z.object({
+  firstName: z
+    .string()
+    .trim()
+    .min(1, "First name is required")
+    .max(50, "First name is too long"),
+
+  lastName: z
+    .string()
+    .trim()
+    .min(1, "Last name is required")
+    .max(50, "Last name is too long"),
 });
