@@ -1,6 +1,6 @@
 export default function Home() {
   return (
-    <main className="flex flex-1 items-center justify-center bg-background px-4">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-2xl text-center">
         <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
           The clear path from idea to shipped work.
