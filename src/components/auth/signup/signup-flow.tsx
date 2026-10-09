@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import SignupEmailStep from "./signup-email-step";
@@ -21,14 +22,18 @@ type UserData = {
   lastName: string;
 };
 
+const initialUserData: UserData = {
+  email: "",
+  password: "",
+  firstName: "",
+  lastName: "",
+};
+
 export default function SignupFlow({ onChooseAnotherMethod }: SignupFlowProps) {
   const [step, setStep] = useState<SignupStep>("email");
-  const [userData, setUserData] = useState<UserData>({
-    email: "",
-    password: "",
-    firstName: "",
-    lastName: "",
-  });
+  const [userData, setUserData] = useState<UserData>(initialUserData);
+
+  const router = useRouter();
 
   function handleEmailChange(email: string) {
     setUserData((prev) => {
@@ -73,12 +78,20 @@ export default function SignupFlow({ onChooseAnotherMethod }: SignupFlowProps) {
     const name = `${profileData.firstName} ${profileData.lastName}`;
 
     try {
-      const { error } = await authClient.signUp.email({
-        name,
-        email: userData.email,
-        password: userData.password,
-        callbackURL: "/user-dashboard",
-      });
+      const { error } = await authClient.signUp.email(
+        {
+          name,
+          email: userData.email,
+          password: userData.password,
+          callbackURL: "/user-dashboard",
+        },
+        {
+          onSuccess() {
+            setUserData(initialUserData);
+            router.replace("/user-dashboard");
+          },
+        },
+      );
 
       if (error) {
         return { error: true };
