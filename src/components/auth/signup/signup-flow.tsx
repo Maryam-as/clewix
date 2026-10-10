@@ -83,12 +83,12 @@ export default function SignupFlow({ onChooseAnotherMethod }: SignupFlowProps) {
           name,
           email: userData.email,
           password: userData.password,
-          callbackURL: "/user-dashboard",
+          callbackURL: "/",
         },
         {
           onSuccess() {
             setUserData(initialUserData);
-            router.replace("/user-dashboard");
+            router.replace("/");
           },
         },
       );
