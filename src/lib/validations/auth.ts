@@ -1,7 +1,11 @@
 import * as z from "zod";
 
 export const emailSchema = z.object({
-  email: z.email("Enter a valid email address").trim().toLowerCase(),
+  email: z
+    .string()
+    .trim()
+    .pipe(z.email("Enter a valid email address"))
+    .transform((email) => email.toLowerCase()),
 });
 
 export const passwordSchema = z.object({
