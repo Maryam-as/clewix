@@ -1,0 +1,176 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+
+import * as z from "zod";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+
+import { authClient } from "@/lib/auth-client";
+import { signinCredentialsSchema } from "@/lib/validations/auth";
+import { Input } from "@/components/ui/input";
+import PasswordInput from "../password-input";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  FieldGroup,
+  Field,
+  FieldLabel,
+  FieldError,
+} from "@/components/ui/field";
+
+type SigninFormInput = z.input<typeof signinCredentialsSchema>;
+type SigninFormValues = z.output<typeof signinCredentialsSchema>;
+
+export default function SigninEmailForm() {
+  const router = useRouter();
+
+  const form = useForm<SigninFormInput, unknown, SigninFormValues>({
+    resolver: zodResolver(signinCredentialsSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+      rememberMe: true,
+    },
+    mode: "onTouched",
+    reValidateMode: "onChange",
+  });
+
+  async function onSubmit(credentials: SigninFormValues) {
+    try {
+      const { error } = await authClient.signIn.email({
+        email: credentials.email,
+        password: credentials.password,
+        rememberMe: credentials.rememberMe,
+        callbackURL: "/home",
+      });
+
+      if (error) {
+        if (error.code === "INVALID_EMAIL_OR_PASSWORD") {
+          form.setError("root", {
+            message:
+              "We couldn't sign you in with those details. Please check your email and password and try again.",
+          });
+        } else {
+          form.setError("root", {
+            message:
+              "Something went wrong while signing you in. Please try again in a moment.",
+          });
+        }
+
+        return;
+      }
+
+      router.replace("/home");
+    } catch {
+      form.setError("root", {
+        message:
+          "Something went wrong while signing you in. Please try again in a moment.",
+      });
+    }
+  }
+
+  return (
+    <form onSubmit={form.handleSubmit(onSubmit)}>
+      <FieldGroup>
+        <Controller
+          name="email"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="email">Work email</FieldLabel>
+              <Input
+                {...field}
+                onChange={(event) => {
+                  field.onChange(event);
+                  form.clearErrors("root");
+                }}
+                type="email"
+                id="email"
+                aria-invalid={fieldState.invalid}
+                aria-describedby={
+                  fieldState.invalid ? "email-error" : undefined
+                }
+                autoComplete="email"
+                placeholder="you@company.com"
+                className="h-11 aria-invalid:border-danger aria-invalid:ring-danger/20"
+              />
+              {fieldState.invalid && (
+                <FieldError id="email-error" errors={[fieldState.error]} />
+              )}
+            </Field>
+          )}
+        />
+
+        <Controller
+          name="password"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <PasswordInput
+                {...field}
+                onChange={(event) => {
+                  field.onChange(event);
+                  form.clearErrors("root");
+                }}
+                id="password"
+                aria-invalid={fieldState.invalid}
+                aria-describedby={
+                  fieldState.invalid ? "password-error" : undefined
+                }
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                className="h-11 aria-invalid:border-danger aria-invalid:ring-danger/20"
+              />
+              {fieldState.invalid && (
+                <FieldError id="password-error" errors={[fieldState.error]} />
+              )}
+            </Field>
+          )}
+        />
+      </FieldGroup>
+
+      <div className="mt-4 flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <Controller
+            name="rememberMe"
+            control={form.control}
+            render={({ field }) => (
+              <Field orientation="horizontal">
+                <Checkbox
+                  id="rememberMe"
+                  name={field.name}
+                  checked={field.value}
+                  onCheckedChange={(checked) => {
+                    field.onChange(checked);
+                    form.clearErrors("root");
+                  }}
+                />
+                <FieldLabel htmlFor="rememberMe">Remember me</FieldLabel>
+              </Field>
+            )}
+          />
+        </div>
+
+        <span className="shrink-0 whitespace-nowrap px-2 py-1 text-sm text-muted-foreground">
+          Forgot password?
+        </span>
+      </div>
+
+      {form.formState.errors.root && (
+        <div className="mt-4">
+          <FieldError errors={[form.formState.errors.root]} />
+        </div>
+      )}
+
+      <Button
+        type="submit"
+        className="mt-6 h-11 w-full"
+        disabled={form.formState.isSubmitting}
+      >
+        {form.formState.isSubmitting ? "Signing in..." : "Sign in"}
+      </Button>
+    </form>
+  );
+}

@@ -28,3 +28,9 @@ export const signupProfileSchema = z.object({
     .min(1, "Last name is required")
     .max(50, "Last name is too long"),
 });
+
+export const signinCredentialsSchema = z.object({
+  email: emailSchema.shape.email,
+  password: z.string().min(1, "Password is required"),
+  rememberMe: z.boolean().default(true),
+});
