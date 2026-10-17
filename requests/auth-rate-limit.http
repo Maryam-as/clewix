@@ -1,0 +1,17 @@
+### Email sign-in — rate-limit test
+
+# Send the same request four times rapidly.
+# Requests 1–3 should reach authentication and return 401
+# because these credentials are invalid.
+# The fourth request within the rate-limit window should return:
+# 429 Too Many Requests
+#
+# Wait for the rate-limit window to reset before repeating this test.
+
+POST http://localhost:3000/api/auth/sign-in/email
+Content-Type: application/json
+
+{
+  "email": "rate-limit-test@example.com",
+  "password": "InvalidTestPassword123!"
+}
