@@ -46,16 +46,26 @@ export default function SigninEmailForm() {
       });
 
       if (error) {
-        form.setError("root", {
-          message: "Invalid email or password.",
-        });
+        if (error.code === "INVALID_EMAIL_OR_PASSWORD") {
+          form.setError("root", {
+            message:
+              "We couldn't sign you in with those details. Please check your email and password and try again.",
+          });
+        } else {
+          form.setError("root", {
+            message:
+              "Something went wrong while signing you in. Please try again in a moment.",
+          });
+        }
+
         return;
       }
 
       router.replace("/home");
     } catch {
       form.setError("root", {
-        message: "We couldn't sign you in. Please try again.",
+        message:
+          "Something went wrong while signing you in. Please try again in a moment.",
       });
     }
   }
@@ -149,7 +159,7 @@ export default function SigninEmailForm() {
       </div>
 
       {form.formState.errors.root && (
-        <div role="alert" className="mt-4">
+        <div className="mt-4">
           <FieldError errors={[form.formState.errors.root]} />
         </div>
       )}

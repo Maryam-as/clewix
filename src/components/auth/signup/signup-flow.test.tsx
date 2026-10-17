@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import SignupFlow from "./signup-flow";
 
@@ -112,18 +112,21 @@ describe("SignupFlow", () => {
     await user.type(screen.getByLabelText(/last name/i), "Lovelace");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect(signUpEmail).toHaveBeenCalledWith(
-      {
-        name: "Ada Lovelace",
-        email: "person@example.com",
-        password: "valid-password-123",
-        callbackURL: "/",
-      },
-      expect.objectContaining({
-        onSuccess: expect.any(Function),
-      }),
-    );
-    expect(replace).toHaveBeenCalledWith("/");
+    await waitFor(() => {
+      expect(signUpEmail).toHaveBeenCalledWith(
+        {
+          name: "Ada Lovelace",
+          email: "person@example.com",
+          password: "valid-password-123",
+          callbackURL: "/",
+        },
+        expect.objectContaining({
+          onSuccess: expect.any(Function),
+        }),
+      );
+
+      expect(replace).toHaveBeenCalledWith("/");
+    });
   });
 
   it("displays an error when registration fails", async () => {
