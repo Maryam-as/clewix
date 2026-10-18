@@ -51,6 +51,11 @@ export default function SigninEmailForm() {
             message:
               "We couldn't sign you in with those details. Please check your email and password and try again.",
           });
+        } else if (error.code === "EMAIL_NOT_VERIFIED") {
+          form.setError("root", {
+            message:
+              "Please verify your email address before signing in. We've sent you another verification link. Check your inbox.",
+          });
         } else {
           form.setError("root", {
             message:
