@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import * as z from "zod";
@@ -24,6 +25,10 @@ type SigninFormValues = z.output<typeof signinCredentialsSchema>;
 
 export default function SigninEmailForm() {
   const router = useRouter();
+
+  const [canResendVerification, setCanResendVerification] = useState(false);
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
 
   const form = useForm<SigninFormInput, unknown, SigninFormValues>({
     resolver: zodResolver(signinCredentialsSchema),
@@ -52,9 +57,10 @@ export default function SigninEmailForm() {
               "We couldn't sign you in with those details. Please check your email and password and try again.",
           });
         } else if (error.code === "EMAIL_NOT_VERIFIED") {
+          setCanResendVerification(true);
+          setResendMessage("");
           form.setError("root", {
-            message:
-              "Please verify your email address before signing in. We've sent you another verification link. Check your inbox.",
+            message: "Please verify your email address before signing in.",
           });
         } else {
           form.setError("root", {
@@ -75,6 +81,46 @@ export default function SigninEmailForm() {
     }
   }
 
+  async function resendVerificationEmail() {
+    form.clearErrors("root");
+    setResendMessage("");
+
+    const email = form.getValues("email").trim().toLowerCase();
+
+    if (!signinCredentialsSchema.shape.email.safeParse(email).success) {
+      form.setError("email", {
+        message: "Please enter a valid email address.",
+      });
+      return;
+    }
+
+    setIsResendingVerification(true);
+
+    try {
+      const { error } = await authClient.sendVerificationEmail({
+        email,
+        callbackURL: "/home",
+      });
+
+      if (error) {
+        setResendMessage(
+          "We couldn't request a verification email. Please try again later.",
+        );
+        return;
+      }
+
+      setResendMessage(
+        "Your verification email request was submitted. Check your inbox and spam folder.",
+      );
+    } catch {
+      setResendMessage(
+        "We couldn't request a verification email. Please try again later.",
+      );
+    } finally {
+      setIsResendingVerification(false);
+    }
+  }
+
   return (
     <form onSubmit={form.handleSubmit(onSubmit)}>
       <FieldGroup>
@@ -89,6 +135,8 @@ export default function SigninEmailForm() {
                 onChange={(event) => {
                   field.onChange(event);
                   form.clearErrors("root");
+                  setCanResendVerification(false);
+                  setResendMessage("");
                 }}
                 type="email"
                 id="email"
@@ -118,6 +166,8 @@ export default function SigninEmailForm() {
                 onChange={(event) => {
                   field.onChange(event);
                   form.clearErrors("root");
+                  setCanResendVerification(false);
+                  setResendMessage("");
                 }}
                 id="password"
                 aria-invalid={fieldState.invalid}
@@ -166,6 +216,28 @@ export default function SigninEmailForm() {
       {form.formState.errors.root && (
         <div className="mt-4">
           <FieldError errors={[form.formState.errors.root]} />
+        </div>
+      )}
+
+      {canResendVerification && (
+        <div className="mt-3">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isResendingVerification || form.formState.isSubmitting}
+            onClick={resendVerificationEmail}
+            className="h-11 w-full border-border bg-surface text-foreground hover:bg-background hover:text-foreground"
+          >
+            {isResendingVerification
+              ? "Sending..."
+              : "Resend verification email"}
+          </Button>
+
+          {resendMessage && (
+            <p role="status" className="mt-2 text-sm text-muted-foreground">
+              {resendMessage}
+            </p>
+          )}
         </div>
       )}
 

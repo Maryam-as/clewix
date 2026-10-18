@@ -4,9 +4,10 @@ import userEvent from "@testing-library/user-event";
 
 import SigninEmailForm from "./signin-email-form";
 
-const { replace, signInEmail } = vi.hoisted(() => ({
+const { replace, signInEmail, sendVerificationEmail } = vi.hoisted(() => ({
   replace: vi.fn(),
   signInEmail: vi.fn(),
+  sendVerificationEmail: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -18,12 +19,14 @@ vi.mock("@/lib/auth-client", () => ({
     signIn: {
       email: signInEmail,
     },
+    sendVerificationEmail,
   },
 }));
 
 describe("SigninEmailForm", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    sendVerificationEmail.mockResolvedValue({ error: null });
   });
 
   afterEach(() => {
@@ -242,5 +245,192 @@ describe("SigninEmailForm", () => {
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(signInEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the resend action when the email is not verified", async () => {
+    const user = userEvent.setup();
+
+    signInEmail.mockResolvedValue({
+      error: {
+        code: "EMAIL_NOT_VERIFIED",
+        message: "Email not verified",
+        status: 403,
+        statusText: "Forbidden",
+      },
+    });
+
+    render(<SigninEmailForm />);
+
+    await user.type(screen.getByLabelText(/work email/i), "person@example.com");
+    await user.type(screen.getByLabelText(/^password$/i), "valid-password");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("button", {
+        name: "Resend verification email",
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText("Please verify your email address before signing in."),
+    ).toBeInTheDocument();
+  });
+
+  it("requests a verification email using the normalized email", async () => {
+    const user = userEvent.setup();
+
+    signInEmail.mockResolvedValue({
+      error: {
+        code: "EMAIL_NOT_VERIFIED",
+        message: "Email not verified",
+        status: 403,
+        statusText: "Forbidden",
+      },
+    });
+
+    render(<SigninEmailForm />);
+
+    await user.type(screen.getByLabelText(/work email/i), "PERSON@Example.COM");
+    await user.type(screen.getByLabelText(/^password$/i), "valid-password");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Resend verification email",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(sendVerificationEmail).toHaveBeenCalledWith({
+        email: "person@example.com",
+        callbackURL: "/home",
+      });
+    });
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Your verification email request was submitted. Check your inbox and spam folder.",
+    );
+  });
+
+  it("shows a safe message when the resend request returns an error", async () => {
+    const user = userEvent.setup();
+
+    signInEmail.mockResolvedValue({
+      error: {
+        code: "EMAIL_NOT_VERIFIED",
+        message: "Email not verified",
+        status: 403,
+        statusText: "Forbidden",
+      },
+    });
+
+    sendVerificationEmail.mockResolvedValue({
+      error: {
+        message: "Internal server error",
+        status: 500,
+      },
+    });
+
+    render(<SigninEmailForm />);
+
+    await user.type(screen.getByLabelText(/work email/i), "person@example.com");
+    await user.type(screen.getByLabelText(/^password$/i), "valid-password");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Resend verification email",
+      }),
+    );
+
+    const status = await screen.findByRole("status");
+
+    expect(status).toHaveTextContent(
+      "We couldn't request a verification email. Please try again later.",
+    );
+    expect(status).not.toHaveTextContent("Internal server error");
+  });
+
+  it("shows a safe message when the resend request rejects", async () => {
+    const user = userEvent.setup();
+
+    signInEmail.mockResolvedValue({
+      error: {
+        code: "EMAIL_NOT_VERIFIED",
+        message: "Email not verified",
+        status: 403,
+        statusText: "Forbidden",
+      },
+    });
+
+    sendVerificationEmail.mockRejectedValue(new Error("Network failure"));
+
+    render(<SigninEmailForm />);
+
+    await user.type(screen.getByLabelText(/work email/i), "person@example.com");
+    await user.type(screen.getByLabelText(/^password$/i), "valid-password");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Resend verification email",
+      }),
+    );
+
+    const status = await screen.findByRole("status");
+
+    expect(status).toHaveTextContent(
+      "We couldn't request a verification email. Please try again later.",
+    );
+    expect(status).not.toHaveTextContent("Network failure");
+  });
+
+  it("disables the resend button while the request is pending", async () => {
+    const user = userEvent.setup();
+
+    signInEmail.mockResolvedValue({
+      error: {
+        code: "EMAIL_NOT_VERIFIED",
+        message: "Email not verified",
+        status: 403,
+        statusText: "Forbidden",
+      },
+    });
+
+    let resolveResend!: (value: { error: null }) => void;
+
+    sendVerificationEmail.mockImplementation(
+      () =>
+        new Promise<{ error: null }>((resolve) => {
+          resolveResend = resolve;
+        }),
+    );
+
+    render(<SigninEmailForm />);
+
+    await user.type(screen.getByLabelText(/work email/i), "person@example.com");
+    await user.type(screen.getByLabelText(/^password$/i), "valid-password");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Resend verification email",
+      }),
+    );
+
+    const resendButton = await screen.findByRole("button", {
+      name: "Sending...",
+    });
+
+    expect(resendButton).toBeDisabled();
+    expect(sendVerificationEmail).toHaveBeenCalledTimes(1);
+
+    resolveResend({ error: null });
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Your verification email request was submitted. Check your inbox and spam folder.",
+    );
+
+    expect(sendVerificationEmail).toHaveBeenCalledTimes(1);
   });
 });
