@@ -7,8 +7,20 @@ export async function sendVerificationEmail(email: string, url: string) {
 
   const resend = new Resend(process.env.RESEND_API_KEY);
 
+  const configuredFrom = process.env.RESEND_FROM_EMAIL?.trim();
+
+  const from =
+    configuredFrom ||
+    (process.env.NODE_ENV === "production"
+      ? undefined
+      : "Clewix <onboarding@resend.dev>");
+
+  if (!from) {
+    throw new Error("RESEND_FROM_EMAIL is required in production");
+  }
+
   const { error } = await resend.emails.send({
-    from: "Clewix <onboarding@resend.dev>",
+    from,
     to: email,
     subject: "Verify your Clewix email address",
     html: `

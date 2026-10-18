@@ -18,6 +18,7 @@ Clewix is a project management SaaS designed to help teams organize projects, tr
 - Prisma
 - Better Auth
 - Vitest
+- Resend for transactional email delivery
 
 ### Planned
 
@@ -40,7 +41,7 @@ Clone the repository and install dependencies:
 pnpm install
 ```
 
-Configure the required environment variables in your local `.env` file.
+Configure the required environment variables in your local `.env` file. Use `.env.example` as a reference.
 
 Apply the database migrations:
 
@@ -80,19 +81,31 @@ pnpm start
 
 ## Environment Variables
 
-Configure environment variables in your local `.env` file for development. Do not commit `.env` files, credentials, or secrets to the repository.
+Configure the required environment variables in your local `.env` file for development. Never commit `.env` files, credentials, or secrets to the repository.
 
-The application uses the following environment variables:
+| Variable               | Purpose                                                    |
+| ---------------------- | ---------------------------------------------------------- |
+| `DATABASE_URL`         | PostgreSQL connection string                               |
+| `BETTER_AUTH_SECRET`   | Secret used by Better Auth                                 |
+| `BETTER_AUTH_URL`      | Base URL of the application                                |
+| `GOOGLE_CLIENT_ID`     | Google OAuth client ID                                     |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret                                 |
+| `GITHUB_CLIENT_ID`     | GitHub OAuth client ID                                     |
+| `GITHUB_CLIENT_SECRET` | GitHub OAuth client secret                                 |
+| `RESEND_API_KEY`       | API key used to send verification emails through Resend    |
+| `RESEND_FROM_EMAIL`    | Sender name and email address used for verification emails |
 
-| Variable               | Purpose                                                                       |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| `DATABASE_URL`         | Connection string for the PostgreSQL database used by Prisma and Better Auth. |
-| `GOOGLE_CLIENT_ID`     | Google OAuth client ID.                                                       |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret.                                                   |
-| `GITHUB_CLIENT_ID`     | GitHub OAuth client ID.                                                       |
-| `GITHUB_CLIENT_SECRET` | GitHub OAuth client secret.                                                   |
+The application uses Better Auth for authentication, Prisma and PostgreSQL for database access, and Resend for verification email delivery.
 
-Configure the appropriate values in your deployment environment. Never expose OAuth client secrets or database credentials in client-side code.
+For local development, `RESEND_FROM_EMAIL` can be omitted to use the default testing sender:
+
+`Clewix <onboarding@resend.dev>`
+
+Resend may restrict testing emails to verified or authorized recipients.
+
+For production, configure `RESEND_FROM_EMAIL` with a sender address on a domain verified in Resend. Set `DATABASE_URL`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` for the deployed environment, along with the OAuth credentials for enabled providers and the Resend credentials required for email delivery.
+
+Keep secrets server-side and never commit production credentials.
 
 ## Authentication and Rate Limiting
 
@@ -100,9 +113,21 @@ Clewix uses Better Auth for authentication, with Prisma and PostgreSQL for datab
 
 Email/password authentication is enabled. Google and GitHub provider configurations are also present.
 
-Better Auth's built-in rate limiting is enabled and uses PostgreSQL-backed storage through the Prisma adapter. This allows rate-limit state to be shared across application instances connected to the same database, including serverless deployments on Vercel.
+### Email Verification
 
-### Rate-Limit Behavior
+Email verification is enabled for email/password authentication.
+
+Verification emails are sent through Resend during registration and sign-in when applicable. Users must verify their email address before signing in with a password.
+
+After successful verification, Better Auth automatically signs the user in.
+
+The verification email contains a link that allows the user to verify their email address. Users can also request another verification email through the sign-in flow when applicable.
+
+Email delivery failures are logged by the server. A submitted verification email request does not necessarily mean that the message has reached the recipient's inbox.
+
+### Rate Limiting
+
+Better Auth's built-in rate limiting is enabled and uses PostgreSQL-backed storage through the Prisma adapter. This allows rate-limit state to be shared across application instances connected to the same database, including serverless deployments on Vercel.
 
 Better Auth 1.7.7 applies endpoint-specific default rate limits. For the email sign-in endpoint, the default limit is three requests within a ten-second window.
 
@@ -152,7 +177,10 @@ Before deploying changes that depend on database schema updates:
 2. Ensure the PostgreSQL database is reachable from the deployed application.
 3. Apply all pending Prisma migrations to the target database before the application relies on the new schema.
 4. Ensure the production database includes the `RateLimit` table required by database-backed authentication rate limiting.
-5. Deploy the application and verify authentication behavior.
+5. Configure `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`.
+6. Configure the OAuth credentials for enabled providers.
+7. Configure `RESEND_API_KEY` and a valid `RESEND_FROM_EMAIL` using a domain verified in Resend.
+8. Deploy the application and verify authentication and email verification behavior.
 
 The rate limiter depends on persistent PostgreSQL storage rather than per-instance memory. All application instances should use the intended shared database so they can observe the same rate-limit records.
 
@@ -192,8 +220,8 @@ Clewix uses the following branch structure:
 
 ```text
 main
- └── develop
-      └── feature/*
+└── develop
+    └── feature/*
 ```
 
 Feature branches are merged into `develop` through pull requests. Releases are merged from `develop` into `main`.
