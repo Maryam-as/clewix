@@ -16,8 +16,8 @@ export const auth = betterAuth({
 
     sendVerificationEmail: async ({ user, url }) => {
       waitUntil(
-        sendVerificationEmailWithResend(user.email, url).catch((error) => {
-          console.error("Failed to send verification email:", error);
+        sendVerificationEmailWithResend(user.email, url).catch(() => {
+          console.error("Failed to send verification email");
         }),
       );
     },
