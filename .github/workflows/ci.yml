@@ -65,6 +65,8 @@ jobs:
 
       - name: Test
         run: pnpm test
+        env:
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
 
       - name: Build
         run: pnpm build
