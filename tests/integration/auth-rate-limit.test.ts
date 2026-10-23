@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const enabled = process.env.AUTH_RATE_LIMIT_TEST === "1";
@@ -87,7 +88,8 @@ describe.skipIf(!enabled)("Better Auth rate limiting (PostgreSQL)", () => {
 
     for (let attempt = 1; attempt <= 3; attempt++) {
       const response = await sendRequest();
-      expect(response.status).not.toBe(429);
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual({ status: true });
     }
 
     const blockedResponse = await sendRequest();
