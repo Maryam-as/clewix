@@ -5,6 +5,7 @@ const enabled = process.env.AUTH_RATE_LIMIT_TEST === "1";
 describe.skipIf(!enabled)("Better Auth rate limiting (PostgreSQL)", () => {
   let auth: typeof import("@/lib/auth").auth;
   let prisma: typeof import("@/lib/prisma").prisma;
+  let databaseReady = false;
 
   beforeAll(async () => {
     const authModule = await import("@/lib/auth");
@@ -13,18 +14,34 @@ describe.skipIf(!enabled)("Better Auth rate limiting (PostgreSQL)", () => {
     auth = authModule.auth;
     prisma = prismaModule.prisma;
 
-    // Clear only sign-in rate-limit entries before the test.
+    // Clear rate-limit entries for the endpoints covered by this suite.
     await prisma.rateLimit.deleteMany({
       where: { key: { contains: "|/sign-in/email" } },
     });
+
+    await prisma.rateLimit.deleteMany({
+      where: { key: { contains: "|/send-verification-email" } },
+    });
+
+    databaseReady = true;
   });
 
   afterAll(async () => {
     if (prisma) {
-      await prisma.rateLimit.deleteMany({
-        where: { key: { contains: "|/sign-in/email" } },
-      });
-      await prisma.$disconnect();
+      try {
+        if (databaseReady) {
+          await prisma.rateLimit.deleteMany({
+            where: {
+              OR: [
+                { key: { contains: "|/sign-in/email" } },
+                { key: { contains: "|/send-verification-email" } },
+              ],
+            },
+          });
+        }
+      } finally {
+        await prisma.$disconnect();
+      }
     }
   });
 
@@ -47,6 +64,30 @@ describe.skipIf(!enabled)("Better Auth rate limiting (PostgreSQL)", () => {
     for (let attempt = 1; attempt <= 3; attempt++) {
       const response = await sendRequest();
       expect(response.status).toBe(401);
+    }
+
+    const blockedResponse = await sendRequest();
+    expect(blockedResponse.status).toBe(429);
+  });
+
+  it("blocks the fourth rapid verification-email request", async () => {
+    const sendRequest = () =>
+      auth.handler(
+        new Request("http://localhost/api/auth/send-verification-email", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-forwarded-for": "192.0.2.43",
+          },
+          body: JSON.stringify({
+            email: "verification-rate-limit-test@example.com",
+          }),
+        }),
+      );
+
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const response = await sendRequest();
+      expect(response.status).not.toBe(429);
     }
 
     const blockedResponse = await sendRequest();
