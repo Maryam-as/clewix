@@ -1,58 +1,45 @@
 # Clewix
 
-> The clear path from idea to shipped work.
-
-Clewix is a project management SaaS designed to help teams organize projects, track issues, collaborate, and move work from idea to completion.
+Clewix is a web application built with Next.js, TypeScript, Prisma, and Better Auth.
 
 ## Tech Stack
 
-### Current
-
-- Next.js
-- TypeScript
-- React
-- Tailwind CSS
-- ESLint
-- pnpm
-- PostgreSQL
-- Prisma
-- Better Auth
-- Vitest
-- Resend for transactional email delivery
-
-### Planned
-
-- Core project-management functionality
-- Project and issue collaboration features
+- **Framework:** Next.js
+- **Language:** TypeScript
+- **Authentication:** Better Auth
+- **Database ORM:** Prisma
+- **Database:** PostgreSQL
+- **Email delivery:** Resend
+- **Package manager:** pnpm
 
 ## Getting Started
 
 ### Prerequisites
 
+Make sure you have the following installed:
+
 - Node.js
 - pnpm
 - PostgreSQL
 
+You will also need the environment variables described below.
+
 ### Installation
 
-Clone the repository and install dependencies:
+Install the project dependencies:
 
 ```bash
 pnpm install
 ```
 
-Configure the required environment variables in your local `.env` file. Use `.env.example` as a reference.
+Create a local `.env` file based on `.env.example` and configure the required values.
 
-Apply the database migrations:
+Ensure your PostgreSQL database is running and that `DATABASE_URL` points to the intended database.
 
-```bash
-pnpm exec prisma migrate deploy
-```
-
-Generate the Prisma Client:
+Run database migrations:
 
 ```bash
-pnpm exec prisma generate
+pnpm prisma migrate dev
 ```
 
 Start the development server:
@@ -63,165 +50,232 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-## Available Scripts
-
-```bash
-pnpm dev
-pnpm lint
-pnpm test
-pnpm build
-pnpm start
-```
-
-- `pnpm dev`: Start the development server.
-- `pnpm lint`: Run ESLint.
-- `pnpm test`: Run the Vitest test suite.
-- `pnpm build`: Build the application for production.
-- `pnpm start`: Start the production server.
-
 ## Environment Variables
 
-Configure the required environment variables in your local `.env` file for development. Never commit `.env` files, credentials, or secrets to the repository.
+Configure the environment variables required by the application in `.env`.
 
-| Variable               | Purpose                                                    |
-| ---------------------- | ---------------------------------------------------------- |
-| `DATABASE_URL`         | PostgreSQL connection string                               |
-| `BETTER_AUTH_SECRET`   | Secret used by Better Auth                                 |
-| `BETTER_AUTH_URL`      | Base URL of the application                                |
-| `GOOGLE_CLIENT_ID`     | Google OAuth client ID                                     |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret                                 |
-| `GITHUB_CLIENT_ID`     | GitHub OAuth client ID                                     |
-| `GITHUB_CLIENT_SECRET` | GitHub OAuth client secret                                 |
-| `RESEND_API_KEY`       | API key used to send verification emails through Resend    |
-| `RESEND_FROM_EMAIL`    | Sender name and email address used for verification emails |
+The `.env.example` file lists the available configuration variables.
 
-The application uses Better Auth for authentication, Prisma and PostgreSQL for database access, and Resend for verification email delivery.
+| Variable                  | Description                                                       |
+| ------------------------- | ----------------------------------------------------------------- |
+| `DATABASE_URL`            | PostgreSQL connection string.                                     |
+| `BETTER_AUTH_SECRET`      | Secret used by Better Auth to protect authentication data.        |
+| `BETTER_AUTH_URL`         | Base URL of the application.                                      |
+| `GOOGLE_CLIENT_ID`        | Google OAuth client ID.                                           |
+| `GOOGLE_CLIENT_SECRET`    | Google OAuth client secret.                                       |
+| `GITHUB_CLIENT_ID`        | GitHub OAuth client ID.                                           |
+| `GITHUB_CLIENT_SECRET`    | GitHub OAuth client secret.                                       |
+| `MICROSOFT_CLIENT_ID`     | Microsoft OAuth client ID reserved for future implementation.     |
+| `MICROSOFT_CLIENT_SECRET` | Microsoft OAuth client secret reserved for future implementation. |
+| `RESEND_API_KEY`          | API key used to send emails through Resend.                       |
+| `RESEND_FROM_EMAIL`       | Sender address used for verification emails.                      |
 
-For local development, `RESEND_FROM_EMAIL` can be omitted to use the default testing sender:
+Keep API keys, authentication secrets, and database credentials private. Do not expose them through client-side environment variables or commit real credentials to source control.
 
-`Clewix <onboarding@resend.dev>`
+## OAuth Providers
 
-Resend may restrict testing emails to verified or authorized recipients.
+Google and GitHub credentials are included in `.env.example` and are configured in the current Better Auth setup.
 
-For production, configure `RESEND_FROM_EMAIL` with a sender address on a domain verified in Resend. Set `DATABASE_URL`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` for the deployed environment, along with the OAuth credentials for enabled providers and the Resend credentials required for email delivery.
+Microsoft OAuth credentials are also listed in `.env.example`, but Microsoft authentication has not yet been configured in Better Auth. These variables are reserved for future implementation and do not enable Microsoft sign-in by themselves.
 
-Keep secrets server-side and never commit production credentials.
+## Authentication
 
-## Authentication and Rate Limiting
+Clewix uses Better Auth for authentication.
 
-Clewix uses Better Auth for authentication, with Prisma and PostgreSQL for database access.
+### Email and Password
 
-Email/password authentication is enabled. Google and GitHub provider configurations are also present.
+Email/password authentication supports:
+
+- Email and password validation.
+- Remember-me behavior.
+- Email verification.
+- User-friendly authentication error messages.
+- Loading states that prevent duplicate form submissions.
+
+Users must verify their email address before they can sign in using email and password.
+
+Verification emails are requested during registration and when an unverified user attempts to sign in. The sign-in form provides feedback and allows an unverified user to request another verification email.
+
+After successful verification, users can sign in with their email and password. Successful sign-in redirects users to `/home`.
+
+### Email Verification Delivery
+
+Email verification uses Resend to deliver verification emails.
+
+Configure the following environment variables:
+
+- `RESEND_API_KEY`
+- `RESEND_FROM_EMAIL`
+
+For local development, configure a valid Resend API key and sender address. Resend's default testing sender may be used where supported by your Resend account configuration.
+
+A successful email-send request does not guarantee that the message reaches the recipient's inbox. Check Resend's delivery logs if an email is not received.
+
+In production, configure `RESEND_FROM_EMAIL` with a sender address verified with Resend in the deployed environment. The application requires an explicit sender address in production.
+
+Verification email delivery is scheduled asynchronously using Vercel's `waitUntil` utility. Delivery failures are handled server-side and logged without exposing raw provider errors or sensitive information to users.
+
+Better Auth manages the verification flow and token validation.
+
+Google and GitHub authentication are configured separately from the email/password verification flow.
+
+## Rate Limiting
+
+Clewix explicitly enables Better Auth rate limiting in all environments, including development, and stores rate-limit records in PostgreSQL using Prisma.
+
+The configuration uses:
+
+- `enabled: true` to enable rate limiting.
+- `storage: "database"` to store rate-limit data in the database.
+- `modelName: "rateLimit"` to use the Prisma rate-limit model.
+
+Better Auth 1.7.7 applies endpoint-specific default rate limits:
+
+- The email sign-in endpoint (`/sign-in/email`) allows **three requests within a ten-second window** by default.
+- The verification-email endpoint (`/send-verification-email`) allows **three requests within a sixty-second window** by default.
+
+Requests exceeding the applicable limit receive HTTP `429 Too Many Requests`.
+
+These are defaults for Better Auth 1.7.7. Review the installed Better Auth version and configuration when upgrading dependencies or changing rate-limit settings.
+
+## Testing
+
+Run the test suite:
+
+```bash
+pnpm test
+```
+
+Run lint:
+
+```bash
+pnpm lint
+```
+
+Run TypeScript type checking:
+
+```bash
+pnpm exec tsc --noEmit
+```
+
+Build the production application:
+
+```bash
+pnpm build
+```
+
+Check the diff for whitespace errors:
+
+```bash
+git diff --check
+```
+
+## Integration Tests
+
+Some integration tests are opt-in and require a suitable PostgreSQL database.
+
+Set `DATABASE_URL` to a dedicated test database before running database-backed integration tests. Never use a production database for integration tests.
 
 ### Email Verification
 
-Email verification is enabled for email/password authentication.
+Enable the email-verification integration tests with:
 
-Verification emails are sent through Resend during registration and sign-in when applicable. Users must verify their email address before signing in with a password.
+```bash
+EMAIL_VERIFICATION_TEST=1
+```
 
-After successful verification, Better Auth automatically signs the user in.
+Run them with:
 
-The verification email contains a link that allows the user to verify their email address. Users can also request another verification email through the sign-in flow when applicable.
+```bash
+EMAIL_VERIFICATION_TEST=1 pnpm exec vitest run tests/integration/email-verification.test.ts
+```
 
-Email delivery failures are logged by the server. A submitted verification email request does not necessarily mean that the message has reached the recipient's inbox.
+These tests cover the email-verification lifecycle, including verification requirements, invalid or reused verification tokens, and sign-in after verification.
 
 ### Rate Limiting
 
-Better Auth's built-in rate limiting is enabled and uses PostgreSQL-backed storage through the Prisma adapter. This allows rate-limit state to be shared across application instances connected to the same database, including serverless deployments on Vercel.
-
-Better Auth 1.7.7 applies endpoint-specific default rate limits. For the email sign-in endpoint, the default limit is three requests within a ten-second window.
-
-When the limit is exceeded, Better Auth responds with HTTP `429 Too Many Requests`.
-
-### Manual Rate-Limit Test
-
-The file `requests/auth-rate-limit.http` contains a reusable HTTP request for testing email sign-in.
-
-To run the test:
-
-1. Start the local development server.
-2. Open `requests/auth-rate-limit.http` in an HTTP client, such as the VS Code REST Client extension.
-3. Send the same request four times rapidly.
-
-With invalid credentials and within the same rate-limit window, the first three requests should return `401 Unauthorized`. The fourth should return `429 Too Many Requests`.
-
-Wait for the rate-limit window to reset before repeating the test.
-
-This is a manual integration check. The `.http` file is not executed automatically by the CI pipeline.
-
-## Database Migrations
-
-Prisma migrations are stored in `prisma/migrations`.
-
-When a schema change introduces or modifies database tables, commit the corresponding migration alongside the schema changes.
-
-To apply committed migrations to a target database, run:
+Enable the rate-limit integration tests with:
 
 ```bash
-pnpm exec prisma migrate deploy
+AUTH_RATE_LIMIT_TEST=1
 ```
 
-To regenerate the Prisma Client after schema changes, run:
+Run them with:
 
 ```bash
-pnpm exec prisma generate
+AUTH_RATE_LIMIT_TEST=1 pnpm exec vitest run tests/integration/auth-rate-limit.test.ts
 ```
 
-Do not use development migration commands against production databases.
+The PostgreSQL-backed rate-limit integration tests are skipped by default unless explicitly enabled.
 
-## Deployment on Vercel
+The tests verify that:
 
-Before deploying changes that depend on database schema updates:
+- The email sign-in endpoint returns `401` for the first three rapid requests and `429` for the fourth.
+- The verification-email endpoint does not return `429` for the first three rapid requests and returns `429` for the fourth.
 
-1. Configure `DATABASE_URL` in the Vercel project settings for the appropriate deployment environment.
-2. Ensure the PostgreSQL database is reachable from the deployed application.
-3. Apply all pending Prisma migrations to the target database before the application relies on the new schema.
-4. Ensure the production database includes the `RateLimit` table required by database-backed authentication rate limiting.
-5. Configure `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`.
-6. Configure the OAuth credentials for enabled providers.
-7. Configure `RESEND_API_KEY` and a valid `RESEND_FROM_EMAIL` using a domain verified in Resend.
-8. Deploy the application and verify authentication and email verification behavior.
+The verification-email test checks that the first three responses are not rate-limited; it does not require a particular success status. This accommodates responses that avoid revealing whether an email address belongs to an existing account.
 
-The rate limiter depends on persistent PostgreSQL storage rather than per-instance memory. All application instances should use the intended shared database so they can observe the same rate-limit records.
+The tests clear relevant rate-limit entries before running and clean them up afterward.
 
-Never commit production credentials or place secrets in client-accessible environment variables.
+## Manual Rate-Limit Checks
 
-## Testing and Validation
+The `requests/auth-rate-limit.http` file contains requests for manually checking authentication rate limits.
 
-Run the existing automated checks before submitting changes:
+Use the same client identity for consecutive requests when checking whether a limit is reached. The sign-in integration test uses an `x-forwarded-for` header to keep the request identity consistent across attempts.
+
+The manual HTTP request file is not executed automatically by CI. The automated integration tests provide repeatable checks for the rate-limit behavior.
+
+## Database
+
+Prisma manages the database schema and migrations.
+
+Create a migration during development when changing the schema:
+
+```bash
+pnpm prisma migrate dev
+```
+
+Generate the Prisma client when needed:
+
+```bash
+pnpm prisma generate
+```
+
+Review migration changes before applying them to a shared or production database.
+
+For production deployment, apply existing migrations using the appropriate deployment workflow rather than running `prisma migrate dev`.
+
+## Deployment
+
+Before deploying:
+
+1. Configure the required environment variables in the deployment environment.
+2. Set the production PostgreSQL connection.
+3. Configure a valid Resend API key and a sender address verified with Resend.
+4. Ensure the deployed environment has the required database migrations.
+5. Verify the production Better Auth URL and secret.
+6. Run the relevant tests, lint, type checks, and production build.
+
+Do not commit or expose real API keys, authentication secrets, or database credentials.
+
+## Development Workflow
+
+Before committing changes, run the relevant checks:
 
 ```bash
 pnpm test
 pnpm lint
 pnpm exec tsc --noEmit
 pnpm build
+git diff --check
 ```
 
-Database schema and migration checks can be run with:
+Review staged changes before committing:
 
 ```bash
-pnpm exec prisma validate
-pnpm exec prisma migrate status
-```
-
-Manual HTTP requests can supplement automated tests when verifying runtime authentication behavior.
-
-## Project Status
-
-Clewix is in active development.
-
-Current work focuses on establishing the application foundation, authentication, database integration, development tooling, and workflow.
-
-Upcoming work will expand the project-management features and collaboration capabilities.
-
-## Git Workflow
-
-Clewix uses the following branch structure:
-
-```text
-main
-└── develop
-    └── feature/*
+git diff --cached
 ```
 
 Feature branches are merged into `develop` through pull requests. Releases are merged from `develop` into `main`.
+
+Use focused commits that clearly describe the changes being introduced.
