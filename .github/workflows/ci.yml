@@ -13,6 +13,7 @@ on:
 env:
   DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
   AUTH_RATE_LIMIT_TEST: "1"
+  EMAIL_VERIFICATION_TEST: "1"
 
 jobs:
   validate:
