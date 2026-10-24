@@ -1,3 +1,5 @@
+import "server-only";
+
 import { Resend } from "resend";
 
 // Escape HTML special characters so the URL can be safely embedded in an href attribute.
