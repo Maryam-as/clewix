@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import ThemeProvider from "@/components/theme/theme-provider";
 import ThemeSwitcher from "@/components/theme/theme-switcher";
+import { Toaster } from "@/components/ui/sonner";
 
 import "./globals.css";
 
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <ThemeSwitcher />
           </nav>
           {children}
+          <Toaster position="bottom-right" duration={4000} />
         </ThemeProvider>
       </body>
     </html>
