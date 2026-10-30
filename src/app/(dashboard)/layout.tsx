@@ -1,12 +1,23 @@
 import { type ReactNode } from "react";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 import DashboardHeader from "@/components/navigation/dashboard-header";
+import { auth } from "@/lib/auth";
 
 type DashboardLayoutProps = {
   children: ReactNode;
 };
 
-export default function DashboardLayout({ children }: DashboardLayoutProps) {
+export default async function DashboardLayout({
+  children,
+}: DashboardLayoutProps) {
+  const authResult = await auth.api.getSession({ headers: await headers() });
+
+  if (!authResult) {
+    redirect("/signin");
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <DashboardHeader />
