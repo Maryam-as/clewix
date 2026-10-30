@@ -1,20 +1,23 @@
 "use client";
 
+import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 
+import { buttonVariants } from "@/components/ui/button";
+
 export default function ThemeSwitcher() {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
 
   return (
-    <select
-      value={theme}
-      aria-label="Select theme"
-      onChange={(event) => setTheme(event.target.value)}
-      className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition-colors hover:bg-background focus:border-primary focus:ring-2 focus:ring-primary/20"
+    <button
+      type="button"
+      aria-label="Toggle color theme"
+      title="Toggle color theme"
+      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+      className={`${buttonVariants({ variant: "ghost" })} min-h-11 min-w-11 shrink-0 rounded-lg border border-transparent text-muted-foreground transition-colors hover:text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/20`}
     >
-      <option value="system">System</option>
-      <option value="light">Light</option>
-      <option value="dark">Dark</option>
-    </select>
+      <Sun className="hidden size-4.5 dark:block" aria-hidden="true" />
+      <Moon className="size-4.5 dark:hidden" aria-hidden="true" />
+    </button>
   );
 }

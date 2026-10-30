@@ -1,6 +1,9 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
+
   /* Neutral */
   --background: oklch(98.4% 0.003 247.858); /* slate-50 */
   --surface: #ffffff; /* white */
@@ -23,6 +26,8 @@
 }
 
 .dark {
+  color-scheme: dark;
+
   /* Neutral */
   --background: oklch(20.8% 0.042 265.755); /* slate-900 */
   --surface: oklch(27.9% 0.041 260.031); /* slate-800 */
@@ -48,6 +53,7 @@
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted);
   --color-muted: var(--muted);
   --color-border: var(--border);
 
