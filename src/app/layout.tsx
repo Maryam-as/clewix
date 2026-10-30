@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
 import ThemeProvider from "@/components/theme/theme-provider";
-import ThemeSwitcher from "@/components/theme/theme-switcher";
 import { Toaster } from "@/components/ui/sonner";
 
 import "./globals.css";
@@ -34,9 +33,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col">
         <ThemeProvider>
-          <nav className="flex items-center justify-end border-b border-border bg-surface px-4 py-3">
-            <ThemeSwitcher />
-          </nav>
           {children}
           <Toaster position="bottom-right" duration={4000} />
         </ThemeProvider>
