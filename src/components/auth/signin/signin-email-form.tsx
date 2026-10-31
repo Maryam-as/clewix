@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -160,7 +161,15 @@ export default function SigninEmailForm() {
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <div className="flex items-center justify-between gap-4">
+                <FieldLabel htmlFor="password">Password</FieldLabel>
+                <Link
+                  href="/forgot-password"
+                  className="shrink-0 whitespace-nowrap px-2 py-1 text-sm text-muted-foreground rounded-lg border border-transparent underline-offset-4 transition-all outline-none hover:underline hover:text-foreground focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <PasswordInput
                 {...field}
                 onChange={(event) => {
@@ -186,31 +195,25 @@ export default function SigninEmailForm() {
         />
       </FieldGroup>
 
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <Controller
-            name="rememberMe"
-            control={form.control}
-            render={({ field }) => (
-              <Field orientation="horizontal">
-                <Checkbox
-                  id="rememberMe"
-                  name={field.name}
-                  checked={field.value}
-                  onCheckedChange={(checked) => {
-                    field.onChange(checked);
-                    form.clearErrors("root");
-                  }}
-                />
-                <FieldLabel htmlFor="rememberMe">Remember me</FieldLabel>
-              </Field>
-            )}
-          />
-        </div>
-
-        <span className="shrink-0 whitespace-nowrap px-2 py-1 text-sm text-muted-foreground">
-          Forgot password?
-        </span>
+      <div className="mt-4 min-w-0">
+        <Controller
+          name="rememberMe"
+          control={form.control}
+          render={({ field }) => (
+            <Field orientation="horizontal">
+              <Checkbox
+                id="rememberMe"
+                name={field.name}
+                checked={field.value}
+                onCheckedChange={(checked) => {
+                  field.onChange(checked);
+                  form.clearErrors("root");
+                }}
+              />
+              <FieldLabel htmlFor="rememberMe">Remember me</FieldLabel>
+            </Field>
+          )}
+        />
       </div>
 
       {form.formState.errors.root && (
