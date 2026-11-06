@@ -33,6 +33,16 @@ describe("SigninEmailForm", () => {
     cleanup();
   });
 
+  it("renders a link to the forgot password page", () => {
+    render(<SigninEmailForm />);
+
+    const forgotPasswordLink = screen.getByRole("link", {
+      name: /forgot password/i,
+    });
+
+    expect(forgotPasswordLink).toHaveAttribute("href", "/forgot-password");
+  });
+
   it("shows a validation error for an invalid email", async () => {
     const user = userEvent.setup();
 

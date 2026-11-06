@@ -5,6 +5,7 @@ import {
   passwordSchema,
   signupProfileSchema,
   signinCredentialsSchema,
+  resetPasswordSchema,
 } from "./auth";
 
 describe("emailSchema", () => {
@@ -111,5 +112,87 @@ describe("signinCredentialsSchema", () => {
         rememberMe: false,
       }).rememberMe,
     ).toBe(false);
+  });
+});
+
+describe("resetPasswordSchema", () => {
+  it("accepts matching valid passwords", () => {
+    expect(
+      resetPasswordSchema.safeParse({
+        password: "valid-password",
+        confirmPassword: "valid-password",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects passwords that do not match", () => {
+    const result = resetPasswordSchema.safeParse({
+      password: "valid-password",
+      confirmPassword: "different-password",
+    });
+
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.issues[0].path).toEqual(["confirmPassword"]);
+    }
+  });
+
+  it("rejects an empty confirmation", () => {
+    expect(
+      resetPasswordSchema.safeParse({
+        password: "valid-password",
+        confirmPassword: "",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects an empty password", () => {
+    expect(
+      resetPasswordSchema.safeParse({
+        password: "",
+        confirmPassword: "valid-password",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects passwords shorter than 8 characters", () => {
+    expect(
+      resetPasswordSchema.safeParse({
+        password: "short",
+        confirmPassword: "short",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("accepts a password at the maximum length", () => {
+    const password = "a".repeat(128);
+
+    expect(
+      resetPasswordSchema.safeParse({
+        password,
+        confirmPassword: password,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects passwords longer than 128 characters", () => {
+    const password = "a".repeat(129);
+
+    expect(
+      resetPasswordSchema.safeParse({
+        password,
+        confirmPassword: password,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("preserves whitespace in passwords", () => {
+    expect(
+      resetPasswordSchema.safeParse({
+        password: "  password  ",
+        confirmPassword: "  password  ",
+      }).success,
+    ).toBe(true);
   });
 });

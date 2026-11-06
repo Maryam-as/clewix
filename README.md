@@ -68,7 +68,7 @@ The `.env.example` file lists the available configuration variables.
 | `MICROSOFT_CLIENT_ID`     | Microsoft OAuth client ID reserved for future implementation.     |
 | `MICROSOFT_CLIENT_SECRET` | Microsoft OAuth client secret reserved for future implementation. |
 | `RESEND_API_KEY`          | API key used to send emails through Resend.                       |
-| `RESEND_FROM_EMAIL`       | Sender address used for verification emails.                      |
+| `RESEND_FROM_EMAIL`       | Sender address used for verification and password-reset emails.   |
 
 Keep API keys, authentication secrets, and database credentials private. Do not expose them through client-side environment variables or commit real credentials to source control.
 
@@ -119,6 +119,33 @@ Better Auth manages the verification flow and token validation.
 
 Google and GitHub authentication are configured separately from the email/password verification flow.
 
+### Password Recovery
+
+Users can request a password-reset link from `/forgot-password` and complete the process through `/reset-password`.
+
+The password-recovery flow uses Better Auth and Resend to deliver password-reset emails.
+
+The process includes:
+
+- Email validation and normalization.
+- Generic success responses that do not reveal whether an account exists.
+- Password-reset links containing single-use tokens.
+- Token expiration after one hour.
+- New-password validation and confirmation.
+- User-friendly handling of invalid, expired, and previously used tokens.
+- Loading, success, and error states.
+
+Password-reset emails use the same Resend configuration as email-verification emails:
+
+- `RESEND_API_KEY`
+- `RESEND_FROM_EMAIL`
+
+Email delivery is scheduled asynchronously using Vercel's `waitUntil` utility. Delivery failures are handled server-side without exposing provider errors or sensitive information to users.
+
+After a successful password reset, existing user sessions are revoked. Users must sign in again with their new password.
+
+Better Auth manages password-reset token generation, validation, expiration, and single-use behavior.
+
 ## Rate Limiting
 
 Clewix explicitly enables Better Auth rate limiting in all environments, including development, and stores rate-limit records in PostgreSQL using Prisma.
@@ -133,6 +160,7 @@ Better Auth 1.7.7 applies endpoint-specific default rate limits:
 
 - The email sign-in endpoint (`/sign-in/email`) allows **three requests within a ten-second window** by default.
 - The verification-email endpoint (`/send-verification-email`) allows **three requests within a sixty-second window** by default.
+- The password-reset request endpoint (`/request-password-reset`) allows **three requests within a sixty-second window** by default.
 
 Requests exceeding the applicable limit receive HTTP `429 Too Many Requests`.
 
@@ -174,36 +202,44 @@ git diff --check
 
 Some integration tests are opt-in and require a suitable PostgreSQL database.
 
+The integration tests are skipped by default when running `pnpm test`. Run each suite separately using its corresponding environment variable to enable it.
+
 Set `DATABASE_URL` to a dedicated test database before running database-backed integration tests. Never use a production database for integration tests.
 
 ### Email Verification
 
-Enable the email-verification integration tests with:
-
-```bash
-EMAIL_VERIFICATION_TEST=1
-```
-
 Run them with:
 
 ```bash
-EMAIL_VERIFICATION_TEST=1 pnpm exec vitest run tests/integration/email-verification.test.ts
+SKIP_AUTH_EMAILS=1 EMAIL_VERIFICATION_TEST=1 pnpm exec vitest run tests/integration/email-verification.test.ts
 ```
 
 These tests cover the email-verification lifecycle, including verification requirements, invalid or reused verification tokens, and sign-in after verification.
 
-### Rate Limiting
-
-Enable the rate-limit integration tests with:
-
-```bash
-AUTH_RATE_LIMIT_TEST=1
-```
+### Password Recovery
 
 Run them with:
 
 ```bash
-AUTH_RATE_LIMIT_TEST=1 pnpm exec vitest run tests/integration/auth-rate-limit.test.ts
+SKIP_AUTH_EMAILS=1 PASSWORD_RESET_TEST=1 pnpm exec vitest run tests/integration/password-reset.test.ts
+```
+
+These tests cover:
+
+- Password-reset token generation.
+- Successful password reset using a valid token.
+- Authentication with the new password and rejection of the old password.
+- Revocation of existing sessions after a successful reset.
+- Rejection of invalid, expired, and previously used tokens.
+
+The `SKIP_AUTH_EMAILS=1` environment variable prevents integration tests from sending real authentication emails.
+
+### Rate Limiting
+
+Run them with:
+
+```bash
+SKIP_AUTH_EMAILS=1 AUTH_RATE_LIMIT_TEST=1 pnpm exec vitest run tests/integration/auth-rate-limit.test.ts
 ```
 
 The PostgreSQL-backed rate-limit integration tests are skipped by default unless explicitly enabled.
@@ -212,6 +248,7 @@ The tests verify that:
 
 - The email sign-in endpoint returns `401` for the first three rapid requests and `429` for the fourth.
 - The verification-email endpoint does not return `429` for the first three rapid requests and returns `429` for the fourth.
+- The password-reset request endpoint does not return `429` for the first three rapid requests and returns `429` for the fourth.
 
 The verification-email test checks that the first three responses are not rate-limited; it does not require a particular success status. This accommodates responses that avoid revealing whether an email address belongs to an existing account.
 

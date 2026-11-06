@@ -34,3 +34,13 @@ export const signinCredentialsSchema = z.object({
   password: z.string().min(1, "Password is required"),
   rememberMe: z.boolean().default(true),
 });
+
+export const resetPasswordSchema = z
+  .object({
+    password: passwordSchema.shape.password,
+    confirmPassword: z.string().min(1, "Please confirm your password"),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });

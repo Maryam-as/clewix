@@ -5,11 +5,15 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { waitUntil } from "@vercel/functions";
 
 import { prisma } from "./prisma";
-import { sendVerificationEmail as sendVerificationEmailWithResend } from "./email";
+import {
+  sendPasswordResetEmail as sendPasswordResetEmailWithResend,
+  sendVerificationEmail as sendVerificationEmailWithResend,
+} from "./email";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
+    transaction: true,
   }),
   emailVerification: {
     sendOnSignUp: true,
@@ -17,6 +21,8 @@ export const auth = betterAuth({
     autoSignInAfterVerification: true,
 
     sendVerificationEmail: async ({ user, url }) => {
+      if (process.env.SKIP_AUTH_EMAILS === "1") return;
+
       waitUntil(
         sendVerificationEmailWithResend(user.email, url).catch(() => {
           console.error("Failed to send verification email");
@@ -29,6 +35,17 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 128,
     requireEmailVerification: true,
+    resetPasswordTokenExpiresIn: 60 * 60,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      if (process.env.SKIP_AUTH_EMAILS === "1") return;
+
+      waitUntil(
+        sendPasswordResetEmailWithResend(user.email, url).catch(() => {
+          console.error("Failed to send password reset email");
+        }),
+      );
+    },
   },
   socialProviders: {
     google: {
