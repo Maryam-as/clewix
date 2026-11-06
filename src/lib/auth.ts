@@ -21,6 +21,8 @@ export const auth = betterAuth({
     autoSignInAfterVerification: true,
 
     sendVerificationEmail: async ({ user, url }) => {
+      if (process.env.SKIP_AUTH_EMAILS === "1") return;
+
       waitUntil(
         sendVerificationEmailWithResend(user.email, url).catch(() => {
           console.error("Failed to send verification email");
@@ -36,6 +38,8 @@ export const auth = betterAuth({
     resetPasswordTokenExpiresIn: 60 * 60,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
+      if (process.env.SKIP_AUTH_EMAILS === "1") return;
+
       waitUntil(
         sendPasswordResetEmailWithResend(user.email, url).catch(() => {
           console.error("Failed to send password reset email");

@@ -1,9 +1,11 @@
 // @vitest-environment node
+
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { signJWT } from "better-auth/crypto";
 
 const enabled = process.env.EMAIL_VERIFICATION_TEST === "1";
-const testEmail = `email-verification-${process.pid}@example.com`;
+const testEmail = `email-verification-${randomUUID()}@example.com`;
 const testPassword = "EmailVerificationTest123!";
 
 describe.skipIf(!enabled)("Better Auth email verification (PostgreSQL)", () => {
