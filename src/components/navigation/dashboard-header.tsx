@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { LogOut, Settings } from "lucide-react";
 import { useState } from "react";
 
 import ClewixLogo from "@/components/brand/clewix-logo";
@@ -49,7 +49,7 @@ export default function DashboardHeader() {
         <Link
           href="/home"
           aria-label="Clewix dashboard home"
-          className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-transparent px-2 py-1 text-primary outline-none transition-colors hover:opacity-90 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20"
+          className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-transparent px-2 py-1 text-primary outline-none transition-opacity hover:opacity-80 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20"
         >
           <ClewixLogo className="size-8 shrink-0" />
           <span className="text-lg font-semibold tracking-tight">Clewix</span>
@@ -57,6 +57,15 @@ export default function DashboardHeader() {
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           <ThemeSwitcher />
+
+          <Link
+            href="/settings/account"
+            aria-label="Account settings"
+            title="Account settings"
+            className={`${buttonVariants({ variant: "ghost" })} min-h-11 min-w-11 shrink-0 rounded-lg text-muted-foreground`}
+          >
+            <Settings aria-hidden="true" className="size-4.5 shrink-0" />
+          </Link>
 
           <button
             type="button"

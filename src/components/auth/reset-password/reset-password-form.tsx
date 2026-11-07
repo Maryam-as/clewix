@@ -128,6 +128,10 @@ export default function ResetPasswordForm({
                     <FieldLabel htmlFor="password">New password</FieldLabel>
                     <PasswordInput
                       {...field}
+                      onChange={(event) => {
+                        field.onChange(event);
+                        form.clearErrors("root");
+                      }}
                       id="password"
                       aria-invalid={fieldState.invalid}
                       aria-describedby={
@@ -160,6 +164,10 @@ export default function ResetPasswordForm({
                     </FieldLabel>
                     <PasswordInput
                       {...field}
+                      onChange={(event) => {
+                        field.onChange(event);
+                        form.clearErrors("root");
+                      }}
                       id="confirmPassword"
                       aria-invalid={fieldState.invalid}
                       aria-describedby={

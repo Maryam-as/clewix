@@ -135,6 +135,7 @@ export default function SigninEmailForm() {
                 {...field}
                 onChange={(event) => {
                   field.onChange(event);
+                  form.clearErrors("email");
                   form.clearErrors("root");
                   setCanResendVerification(false);
                   setResendMessage("");

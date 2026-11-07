@@ -200,31 +200,63 @@ git diff --check
 
 ## Integration Tests
 
-Some integration tests are opt-in and require a suitable PostgreSQL database.
+The PostgreSQL-backed integration tests are opt-in and are skipped by default when running `pnpm test`.
 
-The integration tests are skipped by default when running `pnpm test`. Run each suite separately using its corresponding environment variable to enable it.
+For local integration testing, use a dedicated PostgreSQL database named `clewix_test`. Never point integration tests at a production database.
 
-Set `DATABASE_URL` to a dedicated test database before running database-backed integration tests. Never use a production database for integration tests.
+### Local test database configuration
+
+Create the `clewix_test` database in your local PostgreSQL instance. Then create a `.env.test` file in the project root. This file should remain local and must not be committed to source control.
+
+Configure the following variables in `.env.test`, using your own local PostgreSQL credentials and a test-only Better Auth secret:
+
+```dotenv
+# PostgreSQL test database
+DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/clewix_test"
+
+# Better Auth test configuration
+BETTER_AUTH_SECRET="your-test-secret"
+BETTER_AUTH_URL="http://localhost:3000"
+
+# Prevent real authentication emails during tests
+SKIP_AUTH_EMAILS=1
+
+# Enable integration test suites
+EMAIL_VERIFICATION_TEST=1
+PASSWORD_RESET_TEST=1
+AUTH_RATE_LIMIT_TEST=1
+CHANGE_PASSWORD_TEST=1
+```
+
+Do not copy production credentials into `.env.test`. Keep database credentials and authentication secrets private.
+
+Apply the existing Prisma migrations to the test database:
+
+```bash
+pnpm exec dotenv run -f .env.test -- prisma migrate deploy
+```
+
+Check the migration status:
+
+```bash
+pnpm exec dotenv run -f .env.test -- prisma migrate status
+```
+
+Run all PostgreSQL-backed integration tests:
+
+```bash
+pnpm test:integration
+```
+
+The `test:integration` script loads `.env.test` and runs every test file in `tests/integration`. The `SKIP_AUTH_EMAILS=1` setting prevents the tests from sending real authentication emails.
 
 ### Email Verification
 
-Run them with:
-
-```bash
-SKIP_AUTH_EMAILS=1 EMAIL_VERIFICATION_TEST=1 pnpm exec vitest run tests/integration/email-verification.test.ts
-```
-
-These tests cover the email-verification lifecycle, including verification requirements, invalid or reused verification tokens, and sign-in after verification.
+The email-verification integration tests cover the verification lifecycle, including verification requirements, invalid or reused verification tokens, and sign-in after verification.
 
 ### Password Recovery
 
-Run them with:
-
-```bash
-SKIP_AUTH_EMAILS=1 PASSWORD_RESET_TEST=1 pnpm exec vitest run tests/integration/password-reset.test.ts
-```
-
-These tests cover:
+The password-recovery integration tests cover:
 
 - Password-reset token generation.
 - Successful password reset using a valid token.
@@ -232,19 +264,9 @@ These tests cover:
 - Revocation of existing sessions after a successful reset.
 - Rejection of invalid, expired, and previously used tokens.
 
-The `SKIP_AUTH_EMAILS=1` environment variable prevents integration tests from sending real authentication emails.
-
 ### Rate Limiting
 
-Run them with:
-
-```bash
-SKIP_AUTH_EMAILS=1 AUTH_RATE_LIMIT_TEST=1 pnpm exec vitest run tests/integration/auth-rate-limit.test.ts
-```
-
-The PostgreSQL-backed rate-limit integration tests are skipped by default unless explicitly enabled.
-
-The tests verify that:
+The PostgreSQL-backed rate-limit integration tests verify that:
 
 - The email sign-in endpoint returns `401` for the first three rapid requests and `429` for the fourth.
 - The verification-email endpoint does not return `429` for the first three rapid requests and returns `429` for the fourth.
@@ -253,6 +275,30 @@ The tests verify that:
 The verification-email test checks that the first three responses are not rate-limited; it does not require a particular success status. This accommodates responses that avoid revealing whether an email address belongs to an existing account.
 
 The tests clear relevant rate-limit entries before running and clean them up afterward.
+
+### Change Password
+
+The change-password integration tests cover:
+
+- Successful password changes, including authentication with the new password and rejection of the old password.
+- Rejection of an incorrect current password while preserving the existing session and password.
+- Revocation of other sessions after a successful password change, with a replacement session issued to the current client.
+
+### Running an individual suite
+
+To run a single integration-test file against the configured test database, use the dotenv wrapper. For example:
+
+```bash
+pnpm exec dotenv run -f .env.test -- vitest run tests/integration/change-password.test.ts
+```
+
+### Continuous Integration
+
+GitHub Actions runs the integration tests against its own PostgreSQL 16 service database. The workflow applies Prisma migrations before running the tests and enables all integration-test suites through their environment flags.
+
+CI uses its workflow-provided database configuration; it does not depend on the local `.env.test` file.
+
+The workflow also requires the BETTER_AUTH_SECRET GitHub Actions repository secret to be configured.
 
 ## Manual Rate-Limit Checks
 
@@ -287,10 +333,15 @@ For production deployment, apply existing migrations using the appropriate deplo
 Before deploying:
 
 1. Configure the required environment variables in the deployment environment.
+
 2. Set the production PostgreSQL connection.
+
 3. Configure a valid Resend API key and a sender address verified with Resend.
+
 4. Ensure the deployed environment has the required database migrations.
+
 5. Verify the production Better Auth URL and secret.
+
 6. Run the relevant tests, lint, type checks, and production build.
 
 Do not commit or expose real API keys, authentication secrets, or database credentials.

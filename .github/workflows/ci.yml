@@ -64,26 +64,15 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
-      - name: Email verification integration tests
-        run: pnpm vitest run tests/integration/email-verification.test.ts
+      - name: Integration tests
+        run: pnpm vitest run tests/integration
         env:
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           SKIP_AUTH_EMAILS: "1"
           EMAIL_VERIFICATION_TEST: "1"
-
-      - name: Password reset integration tests
-        run: pnpm vitest run tests/integration/password-reset.test.ts
-        env:
-          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-          SKIP_AUTH_EMAILS: "1"
           PASSWORD_RESET_TEST: "1"
-
-      - name: Authentication rate limit integration tests
-        run: pnpm vitest run tests/integration/auth-rate-limit.test.ts
-        env:
-          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-          SKIP_AUTH_EMAILS: "1"
           AUTH_RATE_LIMIT_TEST: "1"
+          CHANGE_PASSWORD_TEST: "1"
 
       - name: Build
         run: pnpm build

@@ -153,4 +153,12 @@ describe("DashboardHeader", () => {
       expect(replace).toHaveBeenCalledWith("/signin");
     });
   });
+
+  it("renders the account settings link", () => {
+    render(<DashboardHeader />);
+
+    expect(
+      screen.getByRole("link", { name: "Account settings" }),
+    ).toHaveAttribute("href", "/settings/account");
+  });
 });

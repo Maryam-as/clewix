@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  changePasswordSchema,
   emailSchema,
   passwordSchema,
   signupProfileSchema,
@@ -192,6 +193,90 @@ describe("resetPasswordSchema", () => {
       resetPasswordSchema.safeParse({
         password: "  password  ",
         confirmPassword: "  password  ",
+      }).success,
+    ).toBe(true);
+  });
+});
+
+describe("changePasswordSchema", () => {
+  const validData = {
+    currentPassword: "current-password",
+    newPassword: "new-password",
+    confirmPassword: "new-password",
+  };
+
+  it("accepts valid matching passwords", () => {
+    expect(changePasswordSchema.safeParse(validData).success).toBe(true);
+  });
+
+  it("rejects an empty current password", () => {
+    expect(
+      changePasswordSchema.safeParse({
+        ...validData,
+        currentPassword: "",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects a current password longer than 128 characters", () => {
+    expect(
+      changePasswordSchema.safeParse({
+        ...validData,
+        currentPassword: "a".repeat(129),
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects a new password shorter than 8 characters", () => {
+    expect(
+      changePasswordSchema.safeParse({
+        ...validData,
+        newPassword: "short",
+        confirmPassword: "short",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects a new password longer than 128 characters", () => {
+    const password = "a".repeat(129);
+
+    expect(
+      changePasswordSchema.safeParse({
+        ...validData,
+        newPassword: password,
+        confirmPassword: password,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects an empty confirmation", () => {
+    expect(
+      changePasswordSchema.safeParse({
+        ...validData,
+        confirmPassword: "",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects mismatched passwords", () => {
+    const result = changePasswordSchema.safeParse({
+      ...validData,
+      confirmPassword: "different-password",
+    });
+
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.issues[0].path).toEqual(["confirmPassword"]);
+    }
+  });
+
+  it("preserves whitespace in passwords", () => {
+    expect(
+      changePasswordSchema.safeParse({
+        currentPassword: "  current-password  ",
+        newPassword: "  new-password  ",
+        confirmPassword: "  new-password  ",
       }).success,
     ).toBe(true);
   });
