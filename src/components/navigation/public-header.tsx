@@ -4,6 +4,7 @@ import { LogIn } from "lucide-react";
 import ClewixLogo from "@/components/brand/clewix-logo";
 import ThemeSwitcher from "@/components/theme/theme-switcher";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "cn";
 
 export default function PublicHeader() {
   return (
@@ -15,7 +16,7 @@ export default function PublicHeader() {
         <Link
           href="/"
           aria-label="Clewix home"
-          className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-transparent px-2 py-1 text-primary outline-none transition-colors hover:opacity-90 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20"
+          className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-transparent px-2 py-1 text-primary outline-none transition-opacity hover:opacity-90 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20"
         >
           <ClewixLogo className="size-8 shrink-0" />
           <span className="text-lg font-semibold tracking-tight">Clewix</span>
@@ -35,7 +36,10 @@ export default function PublicHeader() {
 
           <Link
             href="/signup"
-            className={`${buttonVariants()} hidden! min-h-11 sm:inline-flex!`}
+            className={cn(
+              buttonVariants({ size: "lg" }),
+              "hidden sm:inline-flex",
+            )}
           >
             Get started
           </Link>
