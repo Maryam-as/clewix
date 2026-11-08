@@ -1,15 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import SignupFlow from "./signup-flow";
 
-const { replace, signUpEmail } = vi.hoisted(() => ({
-  replace: vi.fn(),
+const { signUpEmail } = vi.hoisted(() => ({
   signUpEmail: vi.fn(),
-}));
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace }),
 }));
 
 vi.mock("@/lib/auth-client", () => ({
@@ -96,13 +91,10 @@ describe("SignupFlow", () => {
     ).toBeInTheDocument();
   });
 
-  it("submits valid registration data and redirects to the home page on success", async () => {
+  it("displays a neutral confirmation after successful registration", async () => {
     const user = userEvent.setup();
 
-    signUpEmail.mockImplementation(async (_data, callbacks) => {
-      callbacks.onSuccess();
-      return { error: null };
-    });
+    signUpEmail.mockResolvedValue({ error: null });
 
     render(<SignupFlow onChooseAnotherMethod={vi.fn()} />);
 
@@ -110,23 +102,27 @@ describe("SignupFlow", () => {
 
     await user.type(screen.getByLabelText(/first name/i), "Ada");
     await user.type(screen.getByLabelText(/last name/i), "Lovelace");
+
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
-    await waitFor(() => {
-      expect(signUpEmail).toHaveBeenCalledWith(
-        {
-          name: "Ada Lovelace",
-          email: "person@example.com",
-          password: "valid-password-123",
-          callbackURL: "/",
-        },
-        expect.objectContaining({
-          onSuccess: expect.any(Function),
-        }),
-      );
-
-      expect(replace).toHaveBeenCalledWith("/");
+    expect(signUpEmail).toHaveBeenCalledWith({
+      name: "Ada Lovelace",
+      email: "person@example.com",
+      password: "valid-password-123",
+      callbackURL: "/",
     });
+
+    expect(
+      await screen.findByRole("heading", { name: "Check your email" }),
+    ).toBeInTheDocument();
+
+    expect(screen.getByRole("status")).toBeInTheDocument();
+
+    expect(
+      screen.getByText(
+        /if registration can be completed for this email address/i,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("displays an error when registration fails", async () => {
@@ -148,17 +144,12 @@ describe("SignupFlow", () => {
     await user.type(screen.getByLabelText(/last name/i), "Lovelace");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect(signUpEmail).toHaveBeenCalledWith(
-      {
-        name: "Ada Lovelace",
-        email: "person@example.com",
-        password: "valid-password-123",
-        callbackURL: "/",
-      },
-      expect.objectContaining({
-        onSuccess: expect.any(Function),
-      }),
-    );
+    expect(signUpEmail).toHaveBeenCalledWith({
+      name: "Ada Lovelace",
+      email: "person@example.com",
+      password: "valid-password-123",
+      callbackURL: "/",
+    });
 
     const alert = await screen.findByRole("alert");
 
@@ -166,7 +157,6 @@ describe("SignupFlow", () => {
       "We couldn't create your account. Please try again.",
     );
     expect(alert).not.toHaveTextContent("Internal server error");
-    expect(replace).not.toHaveBeenCalled();
   });
 
   it("displays an error when the registration request rejects", async () => {
@@ -182,23 +172,17 @@ describe("SignupFlow", () => {
     await user.type(screen.getByLabelText(/last name/i), "Lovelace");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect(signUpEmail).toHaveBeenCalledWith(
-      {
-        name: "Ada Lovelace",
-        email: "person@example.com",
-        password: "valid-password-123",
-        callbackURL: "/",
-      },
-      expect.objectContaining({
-        onSuccess: expect.any(Function),
-      }),
-    );
+    expect(signUpEmail).toHaveBeenCalledWith({
+      name: "Ada Lovelace",
+      email: "person@example.com",
+      password: "valid-password-123",
+      callbackURL: "/",
+    });
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(
       "We couldn't create your account. Please try again.",
     );
     expect(alert).not.toHaveTextContent("Network failure");
-    expect(replace).not.toHaveBeenCalled();
   });
 });

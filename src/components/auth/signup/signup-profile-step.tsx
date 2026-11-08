@@ -1,3 +1,4 @@
+import { useState } from "react";
 import * as z from "zod";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,6 +17,7 @@ import {
 export type SignupProfileData = { firstName: string; lastName: string };
 export type SignupResult = {
   error?: string;
+  success?: boolean;
 };
 
 type SignupProfileStepProps = {
@@ -33,6 +35,8 @@ export default function SignupProfileStep({
   onProfileSubmit,
   onBack,
 }: SignupProfileStepProps) {
+  const [isSuccess, setIsSuccess] = useState(false);
+
   const form = useForm<z.infer<typeof signupProfileSchema>>({
     resolver: zodResolver(signupProfileSchema),
     defaultValues: {
@@ -53,6 +57,12 @@ export default function SignupProfileStep({
         form.setError("root", {
           message: result.error,
         });
+      } else if (result.success) {
+        setIsSuccess(true);
+      } else {
+        form.setError("root", {
+          message: "Something went wrong. Please try again.",
+        });
       }
     } catch {
       form.setError("root", {
@@ -66,6 +76,22 @@ export default function SignupProfileStep({
 
     onProfileChange(data);
     onBack();
+  }
+
+  if (isSuccess) {
+    return (
+      <div className="space-y-3 text-center" role="status">
+        <h1 className="text-xl font-semibold text-foreground">
+          Check your email
+        </h1>
+        <p className="text-sm text-muted">
+          If registration can be completed for this email address, you&apos;ll
+          receive a verification link. Please check your inbox and spam folder.
+          If you already have an account, try signing in or resetting your
+          password.
+        </p>
+      </div>
+    );
   }
 
   return (

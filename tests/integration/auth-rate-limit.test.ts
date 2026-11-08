@@ -1,13 +1,17 @@
 // @vitest-environment node
 
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const enabled = process.env.AUTH_RATE_LIMIT_TEST === "1";
+
+const signInEnumerationEmail = `sign-in-enumeration-${randomUUID()}@example.com`;
 
 const testIps = {
   signIn: "192.0.2.42",
   verification: "192.0.2.43",
   passwordReset: "192.0.2.44",
+  signInEnumeration: "192.0.2.45",
 };
 
 describe.skipIf(!enabled)("Better Auth rate limiting (PostgreSQL)", () => {
@@ -37,6 +41,11 @@ describe.skipIf(!enabled)("Better Auth rate limiting (PostgreSQL)", () => {
               contains: `${testIps.passwordReset}|/request-password-reset`,
             },
           },
+          {
+            key: {
+              contains: `${testIps.signInEnumeration}|/sign-in/email`,
+            },
+          },
         ],
       },
     });
@@ -62,14 +71,81 @@ describe.skipIf(!enabled)("Better Auth rate limiting (PostgreSQL)", () => {
                     contains: `${testIps.passwordReset}|/request-password-reset`,
                   },
                 },
+                {
+                  key: {
+                    contains: `${testIps.signInEnumeration}|/sign-in/email`,
+                  },
+                },
               ],
             },
           });
         }
       } finally {
+        const user = await prisma.user.findUnique({
+          where: { email: signInEnumerationEmail },
+          select: { id: true },
+        });
+
+        if (user) {
+          await prisma.session.deleteMany({ where: { userId: user.id } });
+          await prisma.account.deleteMany({ where: { userId: user.id } });
+          await prisma.user.delete({ where: { id: user.id } });
+        }
+
         await prisma.$disconnect();
       }
     }
+  });
+
+  it("returns the same response for an existing and nonexistent email", async () => {
+    const password = "SignInEnumerationTest123!";
+
+    const signupResponse = await auth.handler(
+      new Request("http://localhost/api/auth/sign-up/email", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Sign In Enumeration Test",
+          email: signInEnumerationEmail,
+          password,
+        }),
+      }),
+    );
+
+    expect(signupResponse.status).toBeLessThan(300);
+
+    await prisma.user.update({
+      where: { email: signInEnumerationEmail },
+      data: { emailVerified: true },
+    });
+
+    async function signIn(email: string) {
+      return auth.handler(
+        new Request("http://localhost/api/auth/sign-in/email", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-forwarded-for": testIps.signInEnumeration,
+          },
+          body: JSON.stringify({
+            email,
+            password: "IncorrectPassword123!",
+          }),
+        }),
+      );
+    }
+
+    const existingEmailResponse = await signIn(signInEnumerationEmail);
+    const nonexistentEmailResponse = await signIn(
+      `nonexistent-${randomUUID()}@example.com`,
+    );
+
+    expect(existingEmailResponse.status).toBe(401);
+    expect(nonexistentEmailResponse.status).toBe(existingEmailResponse.status);
+
+    await expect(existingEmailResponse.json()).resolves.toEqual(
+      await nonexistentEmailResponse.json(),
+    );
   });
 
   it("blocks the fourth rapid email sign-in request", async () => {
