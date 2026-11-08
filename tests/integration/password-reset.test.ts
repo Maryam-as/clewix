@@ -98,6 +98,29 @@ describe.skipIf(!enabled)("Better Auth password reset (PostgreSQL)", () => {
     );
   }
 
+  it("returns the same response for an existing and nonexistent email", async () => {
+    const existingEmail = createTestEmail();
+    const nonexistentEmail = `nonexistent-${randomUUID()}@example.com`;
+
+    await createTestUser(existingEmail, "192.0.2.59");
+
+    const existingEmailResponse = await requestPasswordReset(
+      existingEmail,
+      "192.0.2.60",
+    );
+    const nonexistentEmailResponse = await requestPasswordReset(
+      nonexistentEmail,
+      "192.0.2.60",
+    );
+
+    expect(existingEmailResponse.status).toBe(200);
+    expect(nonexistentEmailResponse.status).toBe(existingEmailResponse.status);
+
+    await expect(existingEmailResponse.json()).resolves.toEqual(
+      await nonexistentEmailResponse.json(),
+    );
+  });
+
   it("creates a password reset token", async () => {
     const email = createTestEmail();
 
