@@ -65,7 +65,7 @@ jobs:
         run: pnpm test
 
       - name: Integration tests
-        run: pnpm vitest run tests/integration
+        run: pnpm test:integration
         env:
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           SKIP_AUTH_EMAILS: "1"
