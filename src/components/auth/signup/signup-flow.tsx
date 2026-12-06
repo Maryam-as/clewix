@@ -79,7 +79,7 @@ export default function SignupFlow({ onChooseAnotherMethod }: SignupFlowProps) {
         name,
         email: userData.email,
         password: userData.password,
-        callbackURL: "/",
+        callbackURL: "/home",
       });
 
       if (error) {
@@ -127,6 +127,7 @@ export default function SignupFlow({ onChooseAnotherMethod }: SignupFlowProps) {
     case "profile":
       return (
         <SignupProfileStep
+          email={userData.email}
           initialFirstName={userData.firstName}
           initialLastName={userData.lastName}
           onProfileChange={handleProfileChange}

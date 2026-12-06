@@ -109,14 +109,16 @@ describe("SignupFlow", () => {
       name: "Ada Lovelace",
       email: "person@example.com",
       password: "valid-password-123",
-      callbackURL: "/",
+      callbackURL: "/home",
     });
 
     expect(
       await screen.findByRole("heading", { name: "Check your email" }),
     ).toBeInTheDocument();
 
-    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /resend verification email/i }),
+    ).toBeInTheDocument();
 
     expect(
       screen.getByText(
@@ -148,7 +150,7 @@ describe("SignupFlow", () => {
       name: "Ada Lovelace",
       email: "person@example.com",
       password: "valid-password-123",
-      callbackURL: "/",
+      callbackURL: "/home",
     });
 
     const alert = await screen.findByRole("alert");
@@ -176,7 +178,7 @@ describe("SignupFlow", () => {
       name: "Ada Lovelace",
       email: "person@example.com",
       password: "valid-password-123",
-      callbackURL: "/",
+      callbackURL: "/home",
     });
 
     const alert = await screen.findByRole("alert");
