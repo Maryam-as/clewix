@@ -1,4 +1,6 @@
-import { LockKeyhole } from "lucide-react";
+import { LockKeyhole, Link2 } from "lucide-react";
+
+import ConnectedAccounts from "@/components/settings/account/connected-accounts";
 
 import {
   Card,
@@ -38,6 +40,23 @@ export default function AccountSettingsPage() {
         </CardHeader>
         <CardContent>
           <ChangePasswordForm />
+        </CardContent>
+      </Card>
+
+      <Card className="max-w-2xl">
+        <CardHeader>
+          <CardTitle>
+            <h3 className="flex items-center gap-3">
+              <Link2 aria-hidden="true" className="size-4 shrink-0" />
+              Connected accounts
+            </h3>
+          </CardTitle>
+          <CardDescription>
+            Manage the third-party accounts connected to your Clewix account.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ConnectedAccounts />
         </CardContent>
       </Card>
     </section>
