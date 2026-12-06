@@ -56,27 +56,56 @@ Configure the environment variables required by the application in `.env`.
 
 The `.env.example` file lists the available configuration variables.
 
-| Variable                  | Description                                                       |
-| ------------------------- | ----------------------------------------------------------------- |
-| `DATABASE_URL`            | PostgreSQL connection string.                                     |
-| `BETTER_AUTH_SECRET`      | Secret used by Better Auth to protect authentication data.        |
-| `BETTER_AUTH_URL`         | Base URL of the application.                                      |
-| `GOOGLE_CLIENT_ID`        | Google OAuth client ID.                                           |
-| `GOOGLE_CLIENT_SECRET`    | Google OAuth client secret.                                       |
-| `GITHUB_CLIENT_ID`        | GitHub OAuth client ID.                                           |
-| `GITHUB_CLIENT_SECRET`    | GitHub OAuth client secret.                                       |
-| `MICROSOFT_CLIENT_ID`     | Microsoft OAuth client ID reserved for future implementation.     |
-| `MICROSOFT_CLIENT_SECRET` | Microsoft OAuth client secret reserved for future implementation. |
-| `RESEND_API_KEY`          | API key used to send emails through Resend.                       |
-| `RESEND_FROM_EMAIL`       | Sender address used for verification and password-reset emails.   |
+| Variable                  | Description                                                     |
+| ------------------------- | --------------------------------------------------------------- |
+| `DATABASE_URL`            | PostgreSQL connection string.                                   |
+| `BETTER_AUTH_SECRET`      | Secret used by Better Auth to protect authentication data.      |
+| `BETTER_AUTH_URL`         | Base URL of the application.                                    |
+| `GOOGLE_CLIENT_ID`        | Google OAuth client ID.                                         |
+| `GOOGLE_CLIENT_SECRET`    | Google OAuth client secret.                                     |
+| `GITHUB_CLIENT_ID`        | GitHub OAuth client ID.                                         |
+| `GITHUB_CLIENT_SECRET`    | GitHub OAuth client secret.                                     |
+| `MICROSOFT_CLIENT_ID`     | Microsoft OAuth client ID.                                      |
+| `MICROSOFT_CLIENT_SECRET` | Microsoft OAuth client secret.                                  |
+| `RESEND_API_KEY`          | API key used to send emails through Resend.                     |
+| `RESEND_FROM_EMAIL`       | Sender address used for verification and password-reset emails. |
 
 Keep API keys, authentication secrets, and database credentials private. Do not expose them through client-side environment variables or commit real credentials to source control.
 
 ## OAuth Providers
 
-Google and GitHub credentials are included in `.env.example` and are configured in the current Better Auth setup.
+Clewix supports social authentication through Google, GitHub, and Microsoft using Better Auth 1.7.7.
 
-Microsoft OAuth credentials are also listed in `.env.example`, but Microsoft authentication has not yet been configured in Better Auth. These variables are reserved for future implementation and do not enable Microsoft sign-in by themselves.
+Configure the following environment variables in `.env`:
+
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `GITHUB_CLIENT_ID`
+- `GITHUB_CLIENT_SECRET`
+- `MICROSOFT_CLIENT_ID`
+- `MICROSOFT_CLIENT_SECRET`
+
+### OAuth Callback URLs
+
+Register the following callback URLs in each provider's developer console.
+
+| Provider  | Local development                                   | Production                                            |
+| --------- | --------------------------------------------------- | ----------------------------------------------------- |
+| Google    | `http://localhost:3000/api/auth/callback/google`    | `https://your-domain.com/api/auth/callback/google`    |
+| GitHub    | `http://localhost:3000/api/auth/callback/github`    | `https://your-domain.com/api/auth/callback/github`    |
+| Microsoft | `http://localhost:3000/api/auth/callback/microsoft` | `https://your-domain.com/api/auth/callback/microsoft` |
+
+Replace `your-domain.com` with the actual application domain. The production callback URLs must use the same origin as the deployed BETTER_AUTH_URL and must match the redirect URIs registered with each OAuth provider.
+
+### Provider Configuration
+
+- **Google:** Create OAuth credentials for a Web application in Google Cloud Console and register the authorized redirect URIs.
+- **GitHub:** Create a GitHub OAuth App and configure its authorization callback URL. Better Auth requests the `user:email` scope by default.
+- **Microsoft:** Register an application in Microsoft Entra ID. Configure the Web redirect URI and select the supported account types to include both organizational directories and personal Microsoft accounts.
+
+Microsoft is configured with `tenantId: "common"` to support personal and organizational Microsoft accounts.
+
+Keep all OAuth client secrets private. Never commit real credentials to source control.
 
 ## Authentication
 
@@ -117,7 +146,7 @@ Verification email delivery is scheduled asynchronously using Vercel's `waitUnti
 
 Better Auth manages the verification flow and token validation.
 
-Google and GitHub authentication are configured separately from the email/password verification flow.
+Google, GitHub, and Microsoft authentication are configured separately from the email/password verification flow.
 
 ### Password Recovery
 
