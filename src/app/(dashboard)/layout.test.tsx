@@ -44,7 +44,11 @@ describe("DashboardLayout authentication", () => {
 
   it("renders the dashboard for authenticated visitors", async () => {
     getSession.mockResolvedValue({
-      user: { id: "user-1", email: "user@example.com" },
+      user: {
+        id: "user-1",
+        email: "user@example.com",
+        emailVerified: true,
+      },
       session: { id: "session-1", userId: "user-1" },
     });
 
@@ -55,5 +59,22 @@ describe("DashboardLayout authentication", () => {
     expect(result).toBeTruthy();
     expect(getSession).toHaveBeenCalledOnce();
     expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("redirects authenticated visitors with unverified emails", async () => {
+    getSession.mockResolvedValue({
+      user: {
+        id: "user-1",
+        email: "user@example.com",
+        emailVerified: false,
+      },
+      session: { id: "session-1", userId: "user-1" },
+    });
+
+    await expect(
+      DashboardLayout({ children: <div>Dashboard Content</div> }),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(redirect).toHaveBeenCalledWith("/signin");
   });
 });

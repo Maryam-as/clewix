@@ -14,7 +14,7 @@ export default async function DashboardLayout({
 }: DashboardLayoutProps) {
   const authResult = await auth.api.getSession({ headers: await headers() });
 
-  if (!authResult) {
+  if (!authResult || !authResult.user.emailVerified) {
     redirect("/signin");
   }
 

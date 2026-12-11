@@ -3,9 +3,10 @@ import * as z from "zod";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import ResendVerificationEmail from "@/components/auth/resend-verification-email";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft } from "lucide-react";
+import { MailCheck, ArrowLeft } from "lucide-react";
 import { signupProfileSchema } from "@/lib/validations/auth";
 import {
   FieldGroup,
@@ -21,6 +22,7 @@ export type SignupResult = {
 };
 
 type SignupProfileStepProps = {
+  email: string;
   initialFirstName: string;
   initialLastName: string;
   onProfileChange: (data: SignupProfileData) => void;
@@ -29,6 +31,7 @@ type SignupProfileStepProps = {
 };
 
 export default function SignupProfileStep({
+  email,
   initialFirstName,
   initialLastName,
   onProfileChange,
@@ -80,17 +83,30 @@ export default function SignupProfileStep({
 
   if (isSuccess) {
     return (
-      <div className="space-y-3 text-center" role="status">
-        <h1 className="text-xl font-semibold text-foreground">
-          Check your email
-        </h1>
-        <p className="text-sm text-muted">
-          If registration can be completed for this email address, you&apos;ll
-          receive a verification link. Please check your inbox and spam folder.
-          If you already have an account, try signing in or resetting your
-          password.
-        </p>
-      </div>
+      <section aria-labelledby="signup-success-title">
+        <div className="space-y-3 text-center">
+          <MailCheck
+            className="mx-auto size-10 text-success"
+            aria-hidden="true"
+          />
+
+          <h1
+            id="signup-success-title"
+            className="text-2xl font-semibold tracking-tight text-foreground"
+          >
+            Check your email
+          </h1>
+
+          <p className="text-sm text-muted">
+            If registration can be completed for this email address, you&apos;ll
+            receive a verification link. Please check your inbox and spam
+            folder. If you already have an account, try signing in or resetting
+            your password.
+          </p>
+        </div>
+
+        <ResendVerificationEmail email={email} />
+      </section>
     );
   }
 

@@ -8,6 +8,7 @@ import * as z from "zod";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import ResendVerificationEmail from "../resend-verification-email";
 import { authClient } from "@/lib/auth-client";
 import { signinCredentialsSchema } from "@/lib/validations/auth";
 import { Input } from "@/components/ui/input";
@@ -28,8 +29,6 @@ export default function SigninEmailForm() {
   const router = useRouter();
 
   const [canResendVerification, setCanResendVerification] = useState(false);
-  const [isResendingVerification, setIsResendingVerification] = useState(false);
-  const [resendMessage, setResendMessage] = useState("");
 
   const form = useForm<SigninFormInput, unknown, SigninFormValues>({
     resolver: zodResolver(signinCredentialsSchema),
@@ -59,7 +58,7 @@ export default function SigninEmailForm() {
           });
         } else if (error.code === "EMAIL_NOT_VERIFIED") {
           setCanResendVerification(true);
-          setResendMessage("");
+
           form.setError("root", {
             message: "Please verify your email address before signing in.",
           });
@@ -82,46 +81,6 @@ export default function SigninEmailForm() {
     }
   }
 
-  async function resendVerificationEmail() {
-    form.clearErrors("root");
-    setResendMessage("");
-
-    const email = form.getValues("email").trim().toLowerCase();
-
-    if (!signinCredentialsSchema.shape.email.safeParse(email).success) {
-      form.setError("email", {
-        message: "Please enter a valid email address.",
-      });
-      return;
-    }
-
-    setIsResendingVerification(true);
-
-    try {
-      const { error } = await authClient.sendVerificationEmail({
-        email,
-        callbackURL: "/home",
-      });
-
-      if (error) {
-        setResendMessage(
-          "We couldn't request a verification email. Please try again later.",
-        );
-        return;
-      }
-
-      setResendMessage(
-        "Your verification email request was submitted. Check your inbox and spam folder.",
-      );
-    } catch {
-      setResendMessage(
-        "We couldn't request a verification email. Please try again later.",
-      );
-    } finally {
-      setIsResendingVerification(false);
-    }
-  }
-
   return (
     <form onSubmit={form.handleSubmit(onSubmit)}>
       <FieldGroup>
@@ -138,7 +97,6 @@ export default function SigninEmailForm() {
                   form.clearErrors("email");
                   form.clearErrors("root");
                   setCanResendVerification(false);
-                  setResendMessage("");
                 }}
                 type="email"
                 id="email"
@@ -177,7 +135,6 @@ export default function SigninEmailForm() {
                   field.onChange(event);
                   form.clearErrors("root");
                   setCanResendVerification(false);
-                  setResendMessage("");
                 }}
                 id="password"
                 aria-invalid={fieldState.invalid}
@@ -224,25 +181,10 @@ export default function SigninEmailForm() {
       )}
 
       {canResendVerification && (
-        <div className="mt-3">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isResendingVerification || form.formState.isSubmitting}
-            onClick={resendVerificationEmail}
-            className="h-11 w-full border-border bg-surface text-foreground hover:bg-background hover:text-foreground"
-          >
-            {isResendingVerification
-              ? "Sending..."
-              : "Resend verification email"}
-          </Button>
-
-          {resendMessage && (
-            <p role="status" className="mt-2 text-sm text-muted-foreground">
-              {resendMessage}
-            </p>
-          )}
-        </div>
+        <ResendVerificationEmail
+          email={form.getValues("email")}
+          disabled={form.formState.isSubmitting}
+        />
       )}
 
       <Button
